@@ -163,8 +163,8 @@ public class OutboundServiceImpl extends ServiceImpl<OutboundOrderMapper, Outbou
         if (order == null) {
             throw new BusinessException("出库单不存在");
         }
-        if (order.getStatus() != 2 && order.getStatus() != 3) {
-            throw new BusinessException("出库单状态不正确");
+        if (order.getStatus() != 2) {
+            throw new BusinessException("出库单状态不正确，只能确认已审核状态的出库单");
         }
 
         List<OutboundOrderItem> items = itemMapper.selectList(

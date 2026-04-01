@@ -51,6 +51,15 @@ public class InventoryServiceImpl extends ServiceImpl<InventoryMapper, Inventory
         // 记录调整前数量
         adjust.setBeforeQuantity(inventory.getQuantity());
         adjust.setAfterQuantity(inventory.getQuantity() + adjust.getAdjustQuantity());
+        
+        // 检查调整后库存是否为负数
+        if (adjust.getAfterQuantity() < 0) {
+            throw new BusinessException("调整后库存不能为负数");
+        }
+        if (inventory.getAvailableQty() + adjust.getAdjustQuantity() < 0) {
+            throw new BusinessException("调整后可用库存不能为负数");
+        }
+        
         adjust.setAdjustNo("ADJ" + IdUtil.getSnowflakeNextIdStr());
         adjust.setProductId(inventory.getProductId());
         adjust.setProductCode(inventory.getProductCode());
