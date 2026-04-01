@@ -49,12 +49,19 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
 
     @Override
     public void updateProduct(Product product) {
-        long count = this.count(new LambdaQueryWrapper<Product>()
-                .eq(Product::getProductCode, product.getProductCode())
-                .ne(Product::getId, product.getId()));
-        if (count > 0) {
-            throw new BusinessException("商品编码已存在");
+        Product existingProduct = this.getById(product.getId());
+        if (existingProduct == null) {
+            throw new BusinessException("商品不存在");
         }
+        
+        if (!existingProduct.getProductCode().equals(product.getProductCode())) {
+            long count = this.count(new LambdaQueryWrapper<Product>()
+                    .eq(Product::getProductCode, product.getProductCode()));
+            if (count > 0) {
+                throw new BusinessException("商品编码已存在");
+            }
+        }
+        
         this.updateById(product);
         log.info("更新商品成功: {}", product.getProductName());
     }
