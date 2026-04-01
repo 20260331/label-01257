@@ -48,9 +48,19 @@ public class InventoryServiceImpl extends ServiceImpl<InventoryMapper, Inventory
             throw new BusinessException("库存记录不存在");
         }
 
+        int afterQuantity = inventory.getQuantity() + adjust.getAdjustQuantity();
+        int afterAvailableQty = inventory.getAvailableQty() + adjust.getAdjustQuantity();
+
+        if (afterQuantity < 0) {
+            throw new BusinessException("调整后库存数量不能为负数");
+        }
+        if (afterAvailableQty < 0) {
+            throw new BusinessException("调整后可用库存数量不能为负数");
+        }
+
         // 记录调整前数量
         adjust.setBeforeQuantity(inventory.getQuantity());
-        adjust.setAfterQuantity(inventory.getQuantity() + adjust.getAdjustQuantity());
+        adjust.setAfterQuantity(afterQuantity);
         adjust.setAdjustNo("ADJ" + IdUtil.getSnowflakeNextIdStr());
         adjust.setProductId(inventory.getProductId());
         adjust.setProductCode(inventory.getProductCode());
@@ -58,8 +68,8 @@ public class InventoryServiceImpl extends ServiceImpl<InventoryMapper, Inventory
         adjust.setWarehouseId(inventory.getWarehouseId());
 
         // 更新库存
-        inventory.setQuantity(adjust.getAfterQuantity());
-        inventory.setAvailableQty(inventory.getAvailableQty() + adjust.getAdjustQuantity());
+        inventory.setQuantity(afterQuantity);
+        inventory.setAvailableQty(afterAvailableQty);
         this.updateById(inventory);
 
         // 保存调整记录

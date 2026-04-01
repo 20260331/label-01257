@@ -171,10 +171,14 @@ public class InboundServiceImpl extends ServiceImpl<InboundOrderMapper, InboundO
             totalActual += item.getActualQuantity();
 
             // 更新库存
-            Inventory inventory = inventoryMapper.selectOne(new LambdaQueryWrapper<Inventory>()
+            LambdaQueryWrapper<Inventory> wrapper = new LambdaQueryWrapper<Inventory>()
                     .eq(Inventory::getProductId, item.getProductId())
-                    .eq(Inventory::getWarehouseId, order.getWarehouseId())
-                    .eq(Inventory::getBatchNo, item.getBatchNo()));
+                    .eq(Inventory::getWarehouseId, order.getWarehouseId());
+            // 批次号不为空时才按批次号匹配，为空时不区分批次号
+            if (StringUtils.hasText(item.getBatchNo())) {
+                wrapper.eq(Inventory::getBatchNo, item.getBatchNo());
+            }
+            Inventory inventory = inventoryMapper.selectOne(wrapper);
 
             if (inventory != null) {
                 inventory.setQuantity(inventory.getQuantity() + item.getActualQuantity());
@@ -214,6 +218,9 @@ public class InboundServiceImpl extends ServiceImpl<InboundOrderMapper, InboundO
         }
         if (order.getStatus() == 3) {
             throw new BusinessException("已完成的入库单不能取消");
+        }
+        if (order.getStatus() == 4) {
+            throw new BusinessException("已取消的入库单不能再次取消");
         }
         order.setStatus(4); // 已取消
         this.updateById(order);
